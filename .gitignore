@@ -1,0 +1,9 @@
+# Hugo build output and caches
+public/
+**/resources/_gen/
+.hugo_build.lock
+
+# Written by `hugo server`; holds absolute paths into the local module cache.
+jsconfig.json
+
+__pycache__/

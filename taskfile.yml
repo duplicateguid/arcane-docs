@@ -1,0 +1,14 @@
+version: '3'
+
+tasks:
+  build:
+    desc: Build the example site against this checkout; fails on any warning
+    dir: exampleSite
+    cmds:
+      - hugo --gc --minify --panicOnWarning
+
+  serve:
+    desc: Serve the example site with live reload
+    dir: exampleSite
+    cmds:
+      - hugo server

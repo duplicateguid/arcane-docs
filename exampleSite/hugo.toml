@@ -1,0 +1,32 @@
+# The smallest site on arcane-docs: a name, a repository and one import.
+baseURL = '/'
+locale = 'en-us'
+title = 'Example Documentation'
+enableEmoji = true
+
+# Take the theme's settings for anything this file leaves out. Hugo merges a
+# module's [params] by default, but not its [markup] or [taxonomies].
+_merge = "deep"
+
+[module]
+[[module.imports]]
+path = "github.com/duplicateguid/arcane-docs"
+
+[params.footer]
+copyright = "© :YEAR: Example"
+
+[params.social]
+github = "example/example"
+
+[params.docs]
+title = "Example Docs"
+editPage = true
+repoURL = "https://github.com/example/example"
+repoBranch = "main"
+
+[menu]
+[[menu.primary]]
+name = "Docs"
+url = "docs/"
+identifier = "docs"
+weight = 10

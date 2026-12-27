@@ -1,0 +1,7 @@
+{{- /* A recording of real command output, in colour: {{< cli "status" >}} shows
+       the site's assets/cli/status.html, an HTML fragment that
+       tools/ansi2html.py makes from the command's terminal output. */ -}}
+{{- $name := .Get 0 -}}
+{{- $recording := resources.Get (printf "cli/%s.html" $name) -}}
+{{- if not $recording }}{{ errorf "cli shortcode: no recording named %q at %s; add assets/cli/<name>.html" $name .Position }}{{ end -}}
+<div class="cli-output"><pre tabindex="0"><code>{{ $recording.Content | safeHTML }}</code></pre></div>

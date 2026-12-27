@@ -1,0 +1,55 @@
+# Module configuration for arcane-docs. Hugo merges it into the configuration
+# of every site that imports this module; a value the site sets itself wins.
+
+[module]
+[module.hugoVersion]
+extended = true
+min = "0.170.0"
+[[module.imports]]
+path = "github.com/colinwilson/lotusdocs"
+[[module.imports]]
+path = "github.com/gohugoio/hugo-mod-bootstrap-scss/v5"
+
+[params]
+# Fonts are bundled in static/fonts and declared in assets/css/arcane.css, which
+# also holds the colours. No google_fonts: a site makes no font CDN request.
+sans_serif_font = "'Inter Variable', system-ui, sans-serif"
+secondary_font = "'Inter Variable', system-ui, sans-serif"
+mono_font = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+
+[params.docs]
+pathName = "docs"
+themeColor = "cyan"
+darkMode = true
+prism = false
+sidebarIcons = true
+breadcrumbs = true
+backToTop = true
+toc = true
+tocMobile = true
+scrollSpy = true
+descriptions = true
+titleIcon = false
+navDesc = true
+navDescTrunc = 30
+listDescTrunc = 100
+lastMod = false
+
+[params.flexsearch]
+enabled = true
+
+[markup]
+[markup.tableOfContents]
+endLevel = 3
+startLevel = 1
+[markup.highlight]
+noClasses = false
+[markup.goldmark]
+[markup.goldmark.renderer]
+unsafe = true
+[markup.goldmark.parser]
+[markup.goldmark.parser.attribute]
+block = true
+
+[taxonomies]
+tag = "tags"
