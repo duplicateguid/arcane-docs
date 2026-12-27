@@ -1,0 +1,56 @@
+name: CI
+
+# Builds the example site and the minimal site against this checkout, with the
+# Hugo version in .hugo-version and the workflow that sites deploy with. A
+# pull request that raises Hugo or Lotus Docs passes only if both still build.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      hugo: ${{ steps.read.outputs.hugo }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .hugo-version
+          sparse-checkout-cone-mode: false
+      - name: Read the Hugo version
+        id: read
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < .hugo-version)"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=.hugo-version::expected X.Y.Z"
+            exit 1
+          fi
+          echo "hugo=${version}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [exampleSite, testdata/minimal]
+    uses: duplicateguid/golem/.github/workflows/golem-docs.yaml@v1
+    permissions:
+      contents: read
+    with:
+      deploy: false
+      docs-path: ${{ matrix.site }}
+      hugo-version: ${{ needs.versions.outputs.hugo }}

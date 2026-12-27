@@ -3,7 +3,7 @@
 <!-- social_list -->
 {{ $social_params := slice "github" "twitter" "instagram" "rss" }}
 {{ range $social_params }}
-{{ if isset site.Params.social . }}
+{{ if index (site.Params.social | default dict) . }}
 {{ $.Scratch.Add "social_list" (slice .) }}
 {{ end }}
 {{ end }}

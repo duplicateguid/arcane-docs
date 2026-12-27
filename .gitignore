@@ -7,3 +7,8 @@ public/
 jsconfig.json
 
 __pycache__/
+
+# Hugo resolves modules from go.mod and hugo.toml on every build, so the
+# checksum file is rebuilt each time and is not kept.
+go.sum
+hugo.direct.sum

@@ -1,0 +1,9 @@
+# The least a site can set: its name, the merge line and the import. The build
+# must pass with no warning, so a default the theme forgets shows up here.
+baseURL = '/'
+title = 'Minimal'
+_merge = "deep"
+
+[module]
+[[module.imports]]
+path = "udit.ca/arcane-docs"

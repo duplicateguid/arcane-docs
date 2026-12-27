@@ -35,17 +35,33 @@ path = "udit.ca/arcane-docs"
 title = "Example Docs"
 ```
 
-Then, in the site's directory:
+Beside it, a `go.mod` that names no dependency:
 
-```bash
-hugo mod init github.com/<owner>/<repo>-docs
+```
+module docs
+
+go 1.21
 ```
 
-```bash
-hugo mod get udit.ca/arcane-docs
+Hugo reads the import from `hugo.toml`, fetches the newest release of the theme
+and, through the theme's own `go.mod`, the Lotus Docs version it was tested
+with. Building needs Go and the Hugo version in [.hugo-version](.hugo-version),
+or a later one.
+
+Add these to the site's `.gitignore`; Hugo rebuilds both on each build:
+
+```
+go.sum
+.hugo_build.lock
 ```
 
-Commit `go.mod` and `go.sum`. Building needs Hugo extended 0.170 or later, and Go.
+On its first build Hugo adds one `require` line for the theme to the site's
+`go.mod`. There are two ways to treat it:
+
+- **Leave it uncommitted.** Every fresh build, CI included, takes the newest
+  theme release. The file shows as modified in a local checkout.
+- **Commit it.** The site stays on that theme version until the line changes,
+  and the checkout stays clean. See [Upgrading](#upgrading).
 
 `_merge = "deep"` matters: Hugo merges a module's `[params]` into a site by
 default, but not its `[markup]` or `[taxonomies]`. Without the line, code blocks
@@ -94,15 +110,27 @@ A tool that drops colour when it is not on a terminal needs to be run under
 
 ## Upgrading
 
-A site moves to a newer theme with:
+A site that committed the `require` line moves to a newer theme with:
 
 ```bash
 hugo mod get -u udit.ca/arcane-docs
 ```
 
-The Lotus Docs version is pinned in this repo's [go.mod](go.mod), so sites get
-the pair that was tested together. When raising it, compare each file listed in
-[NOTICE](NOTICE) with the new Lotus Docs version of that file.
+A site that did not commit it is already on the newest release.
+
+## Versions this repo pins
+
+| What | Where | Meaning |
+|---|---|---|
+| Lotus Docs and Bootstrap | [go.mod](go.mod) | The versions every site gets with a theme release. |
+| Hugo, tested | [.hugo-version](.hugo-version) | The version CI builds with. |
+| Hugo, oldest allowed | `module.hugoVersion.min` in [hugo.toml](hugo.toml) | A site on an older Hugo fails with a clear message. Raised by hand when the theme starts to need a newer Hugo. |
+
+[Renovate](.github/renovate.json) opens one pull request when Hugo, Lotus Docs
+or Bootstrap has a new release. CI builds [exampleSite](exampleSite) and
+[testdata/minimal](testdata/minimal) with the new versions, so a red pull
+request means a file listed in [NOTICE](NOTICE) needs to follow a change in
+Lotus Docs or Hugo.
 
 ## Working on the theme
 
@@ -110,7 +138,8 @@ the pair that was tested together. When raising it, compare each file listed in
 task build
 ```
 
-builds the example site against this checkout and fails on a warning.
+builds the example site and the minimal site against this checkout and fails on
+a warning, or if the `hugo` on `PATH` is not the version in `.hugo-version`.
 
 ```bash
 task serve
