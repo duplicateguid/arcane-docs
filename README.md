@@ -29,7 +29,7 @@ _merge = "deep"
 
 [module]
 [[module.imports]]
-path = "github.com/duplicateguid/arcane-docs"
+path = "udit.ca/arcane-docs"
 
 [params.docs]
 title = "Example Docs"
@@ -42,7 +42,7 @@ hugo mod init github.com/<owner>/<repo>-docs
 ```
 
 ```bash
-hugo mod get github.com/duplicateguid/arcane-docs
+hugo mod get udit.ca/arcane-docs
 ```
 
 Commit `go.mod` and `go.sum`. Building needs Hugo extended 0.170 or later, and Go.
@@ -97,7 +97,7 @@ A tool that drops colour when it is not on a terminal needs to be run under
 A site moves to a newer theme with:
 
 ```bash
-hugo mod get -u github.com/duplicateguid/arcane-docs
+hugo mod get -u udit.ca/arcane-docs
 ```
 
 The Lotus Docs version is pinned in this repo's [go.mod](go.mod), so sites get
@@ -122,7 +122,7 @@ To try the theme in another site before releasing, add this to that site's
 `go.mod` and do not commit it:
 
 ```
-replace github.com/duplicateguid/arcane-docs => /path/to/arcane-docs
+replace udit.ca/arcane-docs => /path/to/arcane-docs
 ```
 
 ## Licence

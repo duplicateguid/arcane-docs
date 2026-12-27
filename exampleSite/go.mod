@@ -1,7 +1,7 @@
-module github.com/duplicateguid/arcane-docs/exampleSite
+module udit.ca/arcane-docs/exampleSite
 
 go 1.21
 
-require github.com/duplicateguid/arcane-docs v0.0.0
+require udit.ca/arcane-docs v0.0.0
 
-replace github.com/duplicateguid/arcane-docs => ../
+replace udit.ca/arcane-docs => ../

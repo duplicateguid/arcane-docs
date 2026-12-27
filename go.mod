@@ -1,4 +1,4 @@
-module github.com/duplicateguid/arcane-docs
+module udit.ca/arcane-docs
 
 go 1.21
 

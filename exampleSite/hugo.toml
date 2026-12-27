@@ -10,7 +10,7 @@ _merge = "deep"
 
 [module]
 [[module.imports]]
-path = "github.com/duplicateguid/arcane-docs"
+path = "udit.ca/arcane-docs"
 
 [params.footer]
 copyright = "© :YEAR: Example"
