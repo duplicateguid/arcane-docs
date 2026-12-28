@@ -5,6 +5,8 @@ with the "Gilt on night" look of the Arcanum dashboard. It is a Hugo module that
 sits on top of Lotus Docs and holds only what differs from it, so a site imports
 this one module and gets both.
 
+https://github.com/user-attachments/assets/184cc556-5057-4b2b-81a1-97bddcc79b90
+
 ## What it adds to Lotus Docs
 
 - Colours, bundled fonts (Inter and IM Fell English) and the paper texture, in
