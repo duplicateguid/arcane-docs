@@ -1,6 +1,6 @@
 module udit.ca/arcane-docs
 
-go 1.21
+go 1.27.5
 
 require (
 	github.com/colinwilson/lotusdocs v0.3.0 // indirect

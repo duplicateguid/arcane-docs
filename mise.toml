@@ -1,0 +1,11 @@
+# The tools the theme is built and tested with. mise (https://mise.jdx.dev)
+# provisions them: run `mise install` from the repository root.
+#
+# CI reads the Hugo version from here. .github/workflows/tools-update.yaml raises
+# Go and Hugo, and the go directive in each go.mod with it.
+[tools]
+go = "1.27.5"
+hugo = "0.173.2"
+# The version the shared docs workflow installs, so a local build gives the same
+# warnings as CI.
+"github:sass/dart-sass" = "1.83.0"

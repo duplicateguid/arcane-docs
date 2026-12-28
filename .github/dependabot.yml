@@ -9,8 +9,13 @@ updates:
     # Wait a week after a release before proposing it.
     cooldown:
       default-days: 7
+    # Popper and Bootstrap itself are left out: the Bootstrap module's own go.mod
+    # says which versions it needs.
     allow:
-      - dependency-type: all
+      - dependency-name: github.com/colinwilson/lotusdocs
+        dependency-type: all
+      - dependency-name: github.com/gohugoio/hugo-mod-bootstrap-scss/v5
+        dependency-type: all
     groups:
       hugo-modules:
         patterns: ["*"]
@@ -30,5 +35,5 @@ updates:
     commit-message:
       prefix: "chore(deps)"
 
-# Hugo itself is not something Dependabot can track. See
-# .github/workflows/hugo-update.yaml.
+# Dependabot does not read mise.toml, where Go and Hugo are pinned. See
+# .github/workflows/tools-update.yaml.

@@ -1,27 +1,15 @@
 version: '3'
 
+# Every command runs through mise, so it uses the versions in mise.toml.
 tasks:
   build:
     desc: Build the example and minimal sites against this checkout; fails on any warning
     cmds:
-      - task: check-hugo
       - for: [exampleSite, testdata/minimal]
-        cmd: hugo --gc --minify --panicOnWarning --source {{.ITEM}}
-
-  check-hugo:
-    desc: Fail unless the hugo on PATH is the version in .hugo-version
-    silent: true
-    cmds:
-      - |
-        want="$(tr -d '[:space:]' < .hugo-version)"
-        have="$(hugo version | sed -E 's/^hugo v([0-9.]+).*/\1/')"
-        if [ "$want" != "$have" ]; then
-          echo "hugo $have is on PATH, but .hugo-version says $want" >&2
-          exit 1
-        fi
+        cmd: mise exec -- hugo --gc --minify --panicOnWarning --source {{.ITEM}}
 
   serve:
     desc: Serve the example site with live reload
     dir: exampleSite
     cmds:
-      - hugo server
+      - mise exec -- hugo server
