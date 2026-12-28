@@ -3,6 +3,9 @@ name: CI
 # Builds the example site and the minimal site against this checkout, with the
 # Hugo version in mise.toml and the workflow that sites deploy with. A
 # pull request that raises Hugo or Lotus Docs passes only if both still build.
+#
+# On main a passing build is then released: the next version is tagged, which is
+# what puts a change on the sites.
 
 on:
   pull_request:
@@ -15,7 +18,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A run on main may be in the middle of a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   versions:
@@ -31,6 +35,7 @@ jobs:
           sparse-checkout: |
             mise.toml
             go.mod
+            .github/scripts/
           sparse-checkout-cone-mode: false
       - name: Read the Hugo version
         id: read
@@ -64,6 +69,8 @@ jobs:
               exit 1
             fi
           done
+      - name: Test the script that picks the release version
+        run: bash .github/scripts/next-version-test.sh
 
   build:
     needs: versions
@@ -79,3 +86,27 @@ jobs:
       fail-on-warnings: true
       docs-path: ${{ matrix.site }}
       hugo-version: ${{ needs.versions.outputs.hugo }}
+
+  release:
+    needs: [versions, build]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the version and the notes come from the history and the tags
+      - name: Pick the version
+        id: version
+        run: bash .github/scripts/next-version.sh
+      - name: Tag and release
+        if: steps.version.outputs.tag != ''
+        uses: duplicateguid/golem/.github/actions/golem-release@58c53b9ab9c03fc41069c9c386d7b341b251c041 # v1
+        with:
+          version_tag: ${{ steps.version.outputs.tag }}
+          is_release: "true"
+          token: ${{ github.token }}
