@@ -5,18 +5,7 @@
     {{ . }}
 </div>
 {{ end }}
-{{/* Lotus Docs loads Mermaid in docs/single.html only; this list override
-     must do the same, or diagrams in a section's _index.md render as code. */}}
-{{ if .Page.Store.Get "hasMermaid" }}
-{{ $mermaid := resources.Get (printf "%s/%s" ($.Scratch.Get "pathName") "js/mermaid.min.js") }}
-{{ if hugo.IsProduction }}
-{{ $mermaid = $mermaid | fingerprint "sha384" }}
-{{ end }}
-<script src="{{ $mermaid.RelPermalink }}" {{ if hugo.IsProduction }}integrity="{{ $mermaid.Data.Integrity }}"{{ end }}></script>
-<script>
-    mermaid.initialize({ startOnLoad: true, logLevel: "error", align: "center", theme: "null" });
-</script>
-{{ end }}
+{{ partial "docs/mermaid.html" . }}
 
 <div class="section-cards">
     {{ range .Pages.ByWeight }}
@@ -26,4 +15,5 @@
     </a>
     {{ end }}
 </div>
+{{ partial "docs/gitinfo.html" . }}
 {{ end }}

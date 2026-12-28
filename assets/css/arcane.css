@@ -275,6 +275,11 @@ a:hover {
     font-size: 14.5px;
     font-weight: 500;
 }
+/* Lotus sets an entry without pages of its own larger than one with */
+.page-wrapper .sidebar-wrapper .sidebar-menu li a.sidebar-root-link {
+    font-size: 14.5px;
+    line-height: 1.5;
+}
 /* Lotus gives a hovered item a taller margin, which pushes the items below it
    down. Keep the resting box and nudge the item to the right instead. */
 .page-wrapper .sidebar-wrapper .sidebar-menu li a {
@@ -437,6 +442,10 @@ a:hover {
         max-width: 900px;
         padding-inline: 40px;
     }
+    /* wide = true in a page's front matter */
+    .docs-content.docs-wide {
+        max-width: none;
+    }
 }
 .docs-content > div:first-child {
     margin-bottom: 26px !important;
@@ -512,6 +521,14 @@ a:hover {
 /* ============================================
    Tables
    ============================================ */
+/* A table wider than the page scrolls by itself (layouts/docs/_markup/render-table.html) */
+.docs-content .main-content .table-scroll {
+    margin: 18px 0;
+    overflow-x: auto;
+}
+.docs-content .main-content .table-scroll > table {
+    margin: 0;
+}
 .docs-content .main-content table {
     width: 100%;
     margin: 18px 0;

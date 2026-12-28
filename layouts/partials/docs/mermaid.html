@@ -1,0 +1,20 @@
+{{/* Loads Mermaid on a page that has a diagram. Call it after .Content. */}}
+{{ if .Page.Store.Get "hasMermaid" }}
+{{ $mermaid := resources.Get (printf "%s/%s" ($.Scratch.Get "pathName") "js/mermaid.min.js") }}
+{{ if hugo.IsProduction }}
+{{ $mermaid = $mermaid | fingerprint "sha384" }}
+{{ end }}
+<script src="{{ $mermaid.RelPermalink }}" {{ if hugo.IsProduction }}integrity="{{ $mermaid.Data.Integrity }}"{{ end }}></script>
+<script>
+    mermaid.initialize({ startOnLoad: false, logLevel: "error", align: "center", theme: "null" });
+    window.addEventListener("load", async () => {
+        // One diagram with a mistake rejects the call after the others are drawn.
+        await mermaid.run({ querySelector: "pre.mermaid" }).catch(console.error);
+        // On a phone a diagram can be wider than the screen. A mind map grows
+        // from its middle, so open it there and not on its left edge.
+        document.querySelectorAll('pre.mermaid:has(> svg[aria-roledescription="mindmap"])').forEach((box) => {
+            box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+        });
+    });
+</script>
+{{ end }}

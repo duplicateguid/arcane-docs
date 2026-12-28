@@ -1,25 +1,30 @@
 {{ define "main" }}
-{{/* Every page with this tag, grouped by docs section in menu order. */}}
+{{/* Every page with this tag: the docs sections in menu order, then the pages at
+     the top of the docs, then the rest of the site, such as a blog. */}}
 <p class="tag-back"><a href="{{ .Parent.RelPermalink }}">All tags</a></p>
-{{ $pages := .Pages }}
-{{ range (site.GetPage (printf "/%s" ($.Scratch.Get "pathName"))).Sections.ByWeight }}
-{{ $in := where $pages "CurrentSection" "eq" . }}
-{{ with $in }}
-<h2 class="tag-group">{{ (index . 0).CurrentSection.Title }}</h2>
-<div class="section-cards">
-    {{ range .ByWeight }}
-    <a class="section-card" href="{{ .Permalink }}">
-        <span class="section-card-title">{{ .Title }}</span>
-        <span class="section-card-description">{{ .Description | truncate (site.Params.docs.listDescTrunc | default 100) | markdownify }}</span>
-    </a>
-    {{ end }}
-</div>
+{{ $docs := site.GetPage (printf "/%s" ($.Scratch.Get "pathName")) }}
+{{ $rest := .Pages }}
+{{ range $section := $docs.Sections.ByWeight }}
+{{ $in := slice }}
+{{ range $rest }}
+{{ if or (eq . $section) (.IsDescendant $section) }}{{ $in = $in | append . }}{{ end }}
+{{ end }}
+{{ partial "inline/tag-group.html" (dict "title" $section.Title "pages" $in) }}
+{{ $rest = $rest | complement $in }}
+{{ end }}
+{{ $top := where $rest "FirstSection" "eq" $docs }}
+{{ partial "inline/tag-group.html" (dict "title" "General" "pages" $top) }}
+{{ range ($rest | complement $top).GroupBy "Section" }}
+{{ $first := index .Pages 0 }}
+{{ partial "inline/tag-group.html" (dict "title" $first.FirstSection.Title "pages" .Pages) }}
 {{ end }}
 {{ end }}
-{{ with where $pages "CurrentSection" "eq" (site.GetPage (printf "/%s" ($.Scratch.Get "pathName"))) }}
-<h2 class="tag-group">General</h2>
+
+{{ define "partials/inline/tag-group.html" }}
+{{ with .pages }}
+<h2 class="tag-group">{{ $.title }}</h2>
 <div class="section-cards">
-    {{ range .ByWeight }}
+    {{ range sort . "Weight" }}
     <a class="section-card" href="{{ .Permalink }}">
         <span class="section-card-title">{{ .Title }}</span>
         <span class="section-card-description">{{ .Description | truncate (site.Params.docs.listDescTrunc | default 100) | markdownify }}</span>

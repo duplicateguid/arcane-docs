@@ -13,6 +13,15 @@
             {{/* A tag page is outside the docs section; show the docs menu on it too. */}}
             {{ if in (slice "taxonomy" "term") $currentPage.Kind }}{{ $section = $.Scratch.Get "pathName" }}{{ end -}}
             {{ range (where .Site.Sections.ByWeight "Section" "in" $section) }}
+            {{/* The section's own page; nothing else in the menu leads back to it. */}}
+            <li class="{{ if eq $currentPage . }}current{{ end }}">
+                <a class="sidebar-root-link" href="{{ .Permalink }}">
+                    {{ if eq .Site.Params.docs.sidebarIcons true -}}
+                    <i class="material-icons me-2">{{ .Params.icon | default "home" }}</i>
+                    {{ end }}
+                    Overview
+                </a>
+            </li>
             {{ $child_pages := union .Sections .Pages }}
             {{ range $child_pages.ByWeight }}
             {{ if or (.Sections) (.Pages) }}

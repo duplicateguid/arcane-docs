@@ -47,7 +47,7 @@
                                             {{- partial (printf "%s/%s" ($.Scratch.Get "pathName") "toc-mobile.html") . -}}
                                         </div>
                                         {{ end -}}
-                                        <div class="docs-content col-12 {{ if $showToc }}col-xl-9{{ end }} mt-0">
+                                        <div class="docs-content{{ if .Params.wide }} docs-wide{{ end }} col-12 {{ if $showToc }}col-xl-9{{ end }} mt-0">
                                             <div class="mb-0 d-flex">
                                                 {{ if site.Params.docs.titleIcon | default false }}
                                                 {{ $isSuperseded := eq (.Params.status | default "") "Superseded" }}
