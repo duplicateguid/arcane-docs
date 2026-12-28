@@ -1,0 +1,12 @@
+{{- /* The href of the file a path on a page leads to: one under static/, or a
+resource of the page or section it sits beside. Empty when there is none. */ -}}
+{{- $address := partial "docs/address.html" . -}}
+{{- $href := "" -}}
+{{- if fileExists (path.Join "static" $address) -}}
+  {{- $href = relURL (strings.TrimPrefix "/" $address) -}}
+{{- else -}}
+  {{- with site.GetPage (path.Dir $address) -}}
+    {{- with .Resources.Get (path.Base $address) -}}{{- $href = .RelPermalink -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $href -}}

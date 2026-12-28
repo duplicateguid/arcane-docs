@@ -3,10 +3,25 @@ Lotus Docs looks images up with resources.Get, which only searches assets/, so
 an image under static/ is silently dropped. Emit the destination as written:
 relative paths already work under any base path, and root-relative ones are
 given the site's base path.
+
+An image that is neither under static/ nor beside its page is reported at the
+level that broken links are (params.render_hooks.link.errorLevel).
 */ -}}
 {{- $src := .Destination -}}
-{{- if and (hasPrefix $src "/") (not (hasPrefix $src "//")) -}}
-  {{- $src = relURL (strings.TrimPrefix "/" $src) -}}
+{{- $u := urls.Parse $src -}}
+{{- if not (or $u.IsAbs $u.Host) -}}
+  {{- if hasPrefix $src "/" -}}
+    {{- $src = relURL (strings.TrimPrefix "/" $src) -}}
+  {{- end -}}
+  {{- if not (partial "docs/file-at.html" (dict "page" .Page "path" $u.Path)) -}}
+    {{- $msg := printf "Missing image %q in %s" .Destination .Page.Path -}}
+    {{- $level := lower (site.Params.render_hooks.link.errorLevel | default "ignore") -}}
+    {{- if eq $level "error" -}}
+      {{- errorf "%s" $msg -}}
+    {{- else if eq $level "warning" -}}
+      {{- warnf "%s" $msg -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 <img src="{{ $src | safeURL }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
 {{- /* no trailing newline */ -}}

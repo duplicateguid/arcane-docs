@@ -1,0 +1,98 @@
+{{- /*
+Replaces the Lotus Docs link hook, whose check knows only links written as
+content paths. This one also accepts a link written as the address the browser
+sees (../next-page/), a file under static/, and the ref and relref shortcodes.
+
+A link that leads nowhere is reported at params.render_hooks.link.errorLevel:
+error (the theme's default, which fails the build), warning or ignore.
+*/ -}}
+{{- $u := urls.Parse .Destination -}}
+{{- $external := or $u.IsAbs $u.Host -}}
+{{- $newTab := and $external (site.Params.docs.extLinkNewTab | default true) -}}
+{{- $attrs := dict "href" .Destination -}}
+{{- $problem := "" -}}
+{{- if $external -}}
+  {{- $attrs = merge $attrs (dict "rel" "external") -}}
+  {{- if $newTab -}}{{- $attrs = merge $attrs (dict "target" "_blank") -}}{{- end -}}
+{{- else if in .Destination "HAHAHUGOSHORTCODE" -}}
+  {{- /* A shortcode in the link, not yet rendered. ref and relref check themselves. */ -}}
+{{- else -}}
+  {{- $to := partial "inline/link-target.html" (dict "page" .Page "path" $u.Path) -}}
+  {{- with $to.page -}}
+    {{- $href := .RelPermalink -}}
+    {{- with $u.RawQuery -}}{{- $href = printf "%s?%s" $href . -}}{{- end -}}
+    {{- with $u.Fragment -}}
+      {{- $href = printf "%s#%s" $href . -}}
+      {{- /* A heading, or an id written in the page's own HTML. A page whose
+      anchors are made by a script sets check_anchors = false. */ -}}
+      {{- if not (or (eq $to.page.Params.check_anchors false) ($to.page.Fragments.Identifiers.Contains .) (in $to.page.RawContent (printf "id=%q" .))) -}}
+        {{- $problem = printf "%s has no heading with the ID %q" $to.page.Path . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $attrs = merge $attrs (dict "href" $href) -}}
+    {{- if and $u.Path site.Params.docs.intLinkTooltip -}}
+      {{- $parent := "" -}}
+      {{- with .Parent -}}{{- $parent = .Title | upper -}}{{- end -}}
+      {{- $attrs = merge $attrs (dict
+        "data-bs-toggle" "tooltip"
+        "data-bs-delay" (dict "show" 550 "hide" 300 | jsonify)
+        "data-bs-html" "true"
+        "data-bs-title" (printf "<a href='%s'><p>%s</p><strong>%s</strong><br>%s</a>" $href $parent .Title .Description)) -}}
+    {{- end -}}
+  {{- else -}}
+    {{- with $to.href -}}
+      {{- $attrs = merge $attrs (dict "href" .) -}}
+    {{- else -}}
+      {{- $problem = "no page or file is there" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $problem -}}
+  {{- $msg := printf "Broken link %q in %s: %s" $.Destination $.Page.Path . -}}
+  {{- $level := lower (site.Params.render_hooks.link.errorLevel | default "ignore") -}}
+  {{- if eq $level "error" -}}
+    {{- errorf "%s" $msg -}}
+  {{- else if eq $level "warning" -}}
+    {{- warnf "%s" $msg -}}
+  {{- else if ne $level "ignore" -}}
+    {{- errorf "params.render_hooks.link.errorLevel is %q; use error, warning or ignore" $level -}}
+  {{- end -}}
+{{- end -}}
+{{- with .Title -}}{{- $attrs = merge $attrs (dict "title" .) -}}{{- end -}}
+<a
+  {{- range $k, $v := $attrs }}
+    {{- printf " %s=%q" $k ($v | transform.HTMLEscape) | safeHTMLAttr }}
+  {{- end -}}
+>{{ .Text }}{{ if $newTab }}<svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M14 5c-.552 0-1-.448-1-1s.448-1 1-1h6c.552 0 1 .448 1 1v6c0 .552-.448 1-1 1s-1-.448-1-1v-3.586l-7.293 7.293c-.391.39-1.024.39-1.414 0-.391-.391-.391-1.024 0-1.414l7.293-7.293h-3.586zm-9 2c-.552 0-1 .448-1 1v11c0 .552.448 1 1 1h11c.552 0 1-.448 1-1v-4.563c0-.552.448-1 1-1s1 .448 1 1v4.563c0 1.657-1.343 3-3 3h-11c-1.657 0-3-1.343-3-3v-11c0-1.657 1.343-3 3-3h4.563c.552 0 1 .448 1 1s-.448 1-1 1h-4.563z"/></svg>{{ end }}</a>
+{{- /* What a path leads to: a page, or the address of a file. */ -}}
+{{- define "partials/inline/link-target.html" -}}
+  {{- $page := .page -}}
+  {{- $path := .path -}}
+  {{- $target := dict -}}
+  {{- if not $path -}}
+    {{- $target = dict "page" $page -}}
+  {{- else -}}
+    {{- with or ($page.GetPage $path) ($page.GetPage (strings.TrimRight "/" $path)) -}}
+      {{- $target = dict "page" . -}}
+    {{- else -}}
+      {{- $address := partial "docs/address.html" (dict "page" $page "path" $path) -}}
+      {{- $pages := partialCached "inline/pages-by-address.html" site site.Language.Lang -}}
+      {{- with index $pages (path.Join "/" (replaceRE `index\.(html|xml)$` "" $address)) -}}
+        {{- $target = dict "page" . -}}
+      {{- else -}}
+        {{- with partial "docs/file-at.html" (dict "page" $page "path" $path) -}}
+          {{- $target = dict "href" . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $target -}}
+{{- end -}}
+{{- /* Every page under its address, without the base path and the closing slash. */ -}}
+{{- define "partials/inline/pages-by-address.html" -}}
+  {{- $pages := dict -}}
+  {{- range .Pages -}}
+    {{- $pages = merge $pages (dict (path.Join "/" (strings.TrimPrefix site.Home.RelPermalink .RelPermalink)) .) -}}
+  {{- end -}}
+  {{- return $pages -}}
+{{- end -}}

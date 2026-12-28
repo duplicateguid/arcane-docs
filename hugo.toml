@@ -35,6 +35,11 @@ navDescTrunc = 30
 listDescTrunc = 100
 lastMod = false
 
+# A link or an image that leads nowhere fails the build. A site can set
+# "warning" or "ignore".
+[params.render_hooks.link]
+errorLevel = "error"
+
 [params.flexsearch]
 enabled = true
 
