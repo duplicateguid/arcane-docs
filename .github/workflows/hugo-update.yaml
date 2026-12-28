@@ -1,0 +1,118 @@
+name: Hugo update
+
+# Once a week: if Hugo has a release newer than .hugo-version, build both test
+# sites with it and open a pull request that raises the pin. The pull request
+# says whether the builds passed.
+#
+# A pull request opened with the workflow's own token does not start CI, which
+# is why the builds run here first. Needs the repository setting "Allow GitHub
+# Actions to create and approve pull requests".
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: hugo-update
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      latest: ${{ steps.compare.outputs.latest }}
+      current: ${{ steps.compare.outputs.current }}
+      update: ${{ steps.compare.outputs.update }}
+    steps:
+      - name: Compare the pin with the latest release
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
+          current="$(gh api "repos/${REPO}/contents/.hugo-version" --jq .content | base64 -d | tr -d '[:space:]')"
+          latest="$(gh api repos/gohugoio/hugo/releases/latest --jq .tag_name)"
+          latest="${latest#v}"
+          for v in "$current" "$latest"; do
+            if ! [[ "$v" =~ $pattern ]]; then
+              echo "::error::unexpected version '${v}'"
+              exit 1
+            fi
+          done
+          update=false
+          newest="$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)"
+          if [ "$current" != "$latest" ] && [ "$newest" = "$latest" ]; then
+            if gh api "repos/${REPO}/git/ref/heads/chore/hugo-${latest}" >/dev/null 2>&1; then
+              echo "A branch for ${latest} already exists."
+            else
+              update=true
+            fi
+          fi
+          {
+            echo "current=${current}"
+            echo "latest=${latest}"
+            echo "update=${update}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.update == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [exampleSite, testdata/minimal]
+    uses: duplicateguid/golem/.github/workflows/golem-docs.yaml@58c53b9ab9c03fc41069c9c386d7b341b251c041 # v1
+    permissions:
+      contents: read
+    with:
+      deploy: false
+      fail-on-warnings: true
+      docs-path: ${{ matrix.site }}
+      hugo-version: ${{ needs.check.outputs.latest }}
+
+  open-pr:
+    needs: [check, build]
+    if: always() && needs.check.outputs.update == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Raise the pin on a new branch and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          CURRENT: ${{ needs.check.outputs.current }}
+          LATEST: ${{ needs.check.outputs.latest }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="chore/hugo-${LATEST}"
+          title="chore(deps): bump hugo from ${CURRENT} to ${LATEST}"
+          base_sha="$(gh api "repos/${REPO}/git/ref/heads/${BASE}" --jq .object.sha)"
+          file_sha="$(gh api "repos/${REPO}/contents/.hugo-version?ref=${BASE}" --jq .sha)"
+          gh api "repos/${REPO}/git/refs" -f ref="refs/heads/${branch}" -f sha="$base_sha" >/dev/null
+          gh api -X PUT "repos/${REPO}/contents/.hugo-version" \
+            -f message="$title" -f branch="$branch" -f sha="$file_sha" \
+            -f content="$(printf '%s\n' "$LATEST" | base64)" >/dev/null
+          if [ "$BUILD_RESULT" = "success" ]; then
+            outcome="Both test sites built with Hugo ${LATEST}."
+          else
+            outcome="The test sites did **not** build with Hugo ${LATEST} (result: ${BUILD_RESULT}). A layout listed in NOTICE probably has to follow a change in Hugo."
+          fi
+          body="$(printf '%s\n\n%s\n\n%s\n' \
+            "Raises \`.hugo-version\` from ${CURRENT} to ${LATEST}. [Release notes](https://github.com/gohugoio/hugo/releases/tag/v${LATEST})." \
+            "${outcome} [Build run](${RUN_URL})." \
+            "CI does not start on its own for this pull request. Close and reopen it to run CI.")"
+          gh pr create --repo "$REPO" --base "$BASE" --head "$branch" --title "$title" --body "$body"

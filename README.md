@@ -126,11 +126,17 @@ A site that did not commit it is already on the newest release.
 | Hugo, tested | [.hugo-version](.hugo-version) | The version CI builds with. |
 | Hugo, oldest allowed | `module.hugoVersion.min` in [hugo.toml](hugo.toml) | A site on an older Hugo fails with a clear message. Raised by hand when the theme starts to need a newer Hugo. |
 
-[Renovate](.github/renovate.json) opens one pull request when Hugo, Lotus Docs
-or Bootstrap has a new release. CI builds [exampleSite](exampleSite) and
-[testdata/minimal](testdata/minimal) with the new versions, so a red pull
-request means a file listed in [NOTICE](NOTICE) needs to follow a change in
-Lotus Docs or Hugo.
+Updates arrive as pull requests, weekly:
+
+- [Dependabot](.github/dependabot.yml) raises Lotus Docs and Bootstrap in
+  `go.mod`. CI builds [exampleSite](exampleSite) and
+  [testdata/minimal](testdata/minimal) with the new versions.
+- The [Hugo update](.github/workflows/hugo-update.yaml) workflow raises
+  `.hugo-version` when Hugo has a newer release. It builds both sites with that
+  release first and states the result in the pull request.
+
+A failed build means a file listed in [NOTICE](NOTICE) needs to follow a change
+in Lotus Docs or Hugo.
 
 ## Working on the theme
 

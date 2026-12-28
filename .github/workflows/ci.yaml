@@ -28,7 +28,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: .hugo-version
+          sparse-checkout: |
+            .hugo-version
+            go.mod
           sparse-checkout-cone-mode: false
       - name: Read the Hugo version
         id: read
@@ -40,6 +42,18 @@ jobs:
             exit 1
           fi
           echo "hugo=${version}" >> "$GITHUB_OUTPUT"
+      # A site with a bare go.mod still builds, on whatever is newest. If an
+      # update ever strips the pins from go.mod the builds below would pass
+      # anyway, so check for them here.
+      - name: Check that go.mod still pins the modules
+        run: |
+          set -euo pipefail
+          for module in github.com/colinwilson/lotusdocs github.com/gohugoio/hugo-mod-bootstrap-scss/v5; do
+            if ! grep -Eq "^[[:space:]]*(require[[:space:]]+)?${module} v[0-9]" go.mod; then
+              echo "::error file=go.mod::no pinned version for ${module}"
+              exit 1
+            fi
+          done
 
   build:
     needs: versions
@@ -47,10 +61,11 @@ jobs:
       fail-fast: false
       matrix:
         site: [exampleSite, testdata/minimal]
-    uses: duplicateguid/golem/.github/workflows/golem-docs.yaml@v1
+    uses: duplicateguid/golem/.github/workflows/golem-docs.yaml@58c53b9ab9c03fc41069c9c386d7b341b251c041 # v1
     permissions:
       contents: read
     with:
       deploy: false
+      fail-on-warnings: true
       docs-path: ${{ matrix.site }}
       hugo-version: ${{ needs.versions.outputs.hugo }}
