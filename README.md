@@ -45,13 +45,13 @@ Beside it, a `go.mod` that names no dependency:
 ```
 module docs
 
-go 1.21
+go 1.27.5
 ```
 
 Hugo reads the import from `hugo.toml`, fetches the newest release of the theme
 and, through the theme's own `go.mod`, the Lotus Docs version it was tested
-with. Building needs Go and the Hugo version in [.hugo-version](.hugo-version),
-or a later one. It also needs [Dart Sass](https://gohugo.io/functions/css/sass/#dart-sass)
+with. Building needs Go and Hugo at the versions in [mise.toml](mise.toml) or
+later; an older Go downloads the newer one by itself. It also needs [Dart Sass](https://gohugo.io/functions/css/sass/#dart-sass)
 1.80 or later on `PATH`; an older one builds the same pages but prints a warning.
 
 Add these to the site's `.gitignore`; Hugo rebuilds both on each build:
@@ -129,7 +129,7 @@ A site that did not commit it is already on the newest release.
 | What | Where | Meaning |
 |---|---|---|
 | Lotus Docs and Bootstrap | [go.mod](go.mod) | The versions every site gets with a theme release. |
-| Hugo, tested | [.hugo-version](.hugo-version) | The version CI builds with. |
+| Go, Hugo and Dart Sass | [mise.toml](mise.toml) | The versions the theme is built and tested with. The `go` line in each `go.mod` repeats the Go version. |
 | Hugo, oldest allowed | `module.hugoVersion.min` in [hugo.toml](hugo.toml) | A site on an older Hugo fails with a clear message. Raised by hand when the theme starts to need a newer Hugo. |
 
 Updates arrive as pull requests, weekly:
@@ -137,9 +137,11 @@ Updates arrive as pull requests, weekly:
 - [Dependabot](.github/dependabot.yml) raises Lotus Docs and Bootstrap in
   `go.mod`. CI builds [exampleSite](exampleSite) and
   [testdata/minimal](testdata/minimal) with the new versions.
-- The [Hugo update](.github/workflows/hugo-update.yaml) workflow raises
-  `.hugo-version` when Hugo has a newer release. It builds both sites with that
-  release first and states the result in the pull request.
+- The [Tools update](.github/workflows/tools-update.yaml) workflow raises Go and
+  Hugo when either has a newer release. It builds both sites with that Hugo first
+  and states the result in the pull request.
+
+Dart Sass is raised by hand, to the version the shared docs workflow installs.
 
 A failed build means a file listed in [NOTICE](NOTICE) needs to follow a change
 in Lotus Docs or Hugo.
@@ -151,7 +153,8 @@ task build
 ```
 
 builds the example site and the minimal site against this checkout and fails on
-a warning, or if the `hugo` on `PATH` is not the version in `.hugo-version`.
+a warning. It uses the tools in [mise.toml](mise.toml), so run `mise install`
+once first.
 
 ```bash
 task serve

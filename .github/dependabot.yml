@@ -35,5 +35,5 @@ updates:
     commit-message:
       prefix: "chore(deps)"
 
-# Hugo itself is not something Dependabot can track. See
-# .github/workflows/hugo-update.yaml.
+# Dependabot does not read mise.toml, where Go and Hugo are pinned. See
+# .github/workflows/tools-update.yaml.

@@ -1,0 +1,143 @@
+name: Tools update
+
+# Once a week: if Go or Hugo has a release newer than mise.toml, build both test
+# sites with that Hugo and open a pull request that raises the versions, in
+# mise.toml and in every place that repeats the Go version. The pull request
+# says whether the builds passed.
+#
+# A pull request opened with the workflow's own token does not start CI, which
+# is why the builds run here first. Needs the repository setting "Allow GitHub
+# Actions to create and approve pull requests".
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tools-update
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.compare.outputs.go }}
+      hugo: ${{ steps.compare.outputs.hugo }}
+      current-go: ${{ steps.compare.outputs.current-go }}
+      current-hugo: ${{ steps.compare.outputs.current-hugo }}
+      update: ${{ steps.compare.outputs.update }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compare mise.toml with the latest releases
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pinned() { sed -nE "s/^$1 = \"([^\"]+)\"\$/\1/p" mise.toml; }
+          newest() { printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1; }
+          current_go="$(pinned go)"
+          current_hugo="$(pinned hugo)"
+          latest_go="$(curl -fsSL 'https://go.dev/dl/?mode=json' | jq -r '.[0].version')"
+          latest_hugo="$(gh api repos/gohugoio/hugo/releases/latest --jq .tag_name)"
+          latest_go="${latest_go#go}"
+          latest_hugo="${latest_hugo#v}"
+          for v in "$current_go" "$current_hugo" "$latest_go" "$latest_hugo"; do
+            if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::unexpected version '${v}'"
+              exit 1
+            fi
+          done
+          go="$(newest "$current_go" "$latest_go")"
+          hugo="$(newest "$current_hugo" "$latest_hugo")"
+          update=false
+          if [ "$go" != "$current_go" ] || [ "$hugo" != "$current_hugo" ]; then
+            if gh api "repos/${REPO}/git/ref/heads/chore/go-${go}-hugo-${hugo}" >/dev/null 2>&1; then
+              echo "A branch for Go ${go} and Hugo ${hugo} already exists."
+            else
+              update=true
+            fi
+          fi
+          {
+            echo "go=${go}"
+            echo "hugo=${hugo}"
+            echo "current-go=${current_go}"
+            echo "current-hugo=${current_hugo}"
+            echo "update=${update}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.update == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [exampleSite, testdata/minimal]
+    uses: duplicateguid/golem/.github/workflows/golem-docs.yaml@58c53b9ab9c03fc41069c9c386d7b341b251c041 # v1
+    permissions:
+      contents: read
+    with:
+      deploy: false
+      fail-on-warnings: true
+      docs-path: ${{ matrix.site }}
+      hugo-version: ${{ needs.check.outputs.hugo }}
+
+  open-pr:
+    needs: [check, build]
+    if: always() && needs.check.outputs.update == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Raise the versions on a new branch and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          GO: ${{ needs.check.outputs.go }}
+          HUGO: ${{ needs.check.outputs.hugo }}
+          CURRENT_GO: ${{ needs.check.outputs.current-go }}
+          CURRENT_HUGO: ${{ needs.check.outputs.current-hugo }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          sed -i -E "s/^go = \".*\"\$/go = \"${GO}\"/; s/^hugo = \".*\"\$/hugo = \"${HUGO}\"/" mise.toml
+          sed -i -E "s/^go [0-9]+\.[0-9]+\.[0-9]+\$/go ${GO}/" go.mod exampleSite/go.mod testdata/minimal/go.mod README.md
+          changes=()
+          [ "$GO" = "$CURRENT_GO" ] || changes+=("go to ${GO}")
+          [ "$HUGO" = "$CURRENT_HUGO" ] || changes+=("hugo to ${HUGO}")
+          title="chore(deps): bump ${changes[0]}${changes[1]:+ and ${changes[1]}}"
+          branch="chore/go-${GO}-hugo-${HUGO}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "$title"
+          gh auth setup-git
+          git push origin "$branch"
+          if [ "$BUILD_RESULT" = "success" ]; then
+            outcome="Both test sites built with Hugo ${HUGO}."
+          else
+            outcome="The test sites did **not** build with Hugo ${HUGO} (result: ${BUILD_RESULT}). A layout listed in NOTICE probably has to follow a change in Hugo."
+          fi
+          body="$(printf '%s\n\n%s\n\n%s\n' \
+            "Go ${CURRENT_GO} to ${GO}, Hugo ${CURRENT_HUGO} to ${HUGO}. [Hugo release notes](https://github.com/gohugoio/hugo/releases/tag/v${HUGO})." \
+            "${outcome} [Build run](${RUN_URL}). It used the Go version from before this change." \
+            "CI does not start on its own for this pull request. Close and reopen it to run CI.")"
+          gh pr create --repo "$REPO" --base "$BASE" --head "$branch" --title "$title" --body "$body"

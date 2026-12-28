@@ -1,7 +1,7 @@
 name: CI
 
 # Builds the example site and the minimal site against this checkout, with the
-# Hugo version in .hugo-version and the workflow that sites deploy with. A
+# Hugo version in mise.toml and the workflow that sites deploy with. A
 # pull request that raises Hugo or Lotus Docs passes only if both still build.
 
 on:
@@ -29,19 +29,29 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            .hugo-version
+            mise.toml
             go.mod
           sparse-checkout-cone-mode: false
       - name: Read the Hugo version
         id: read
         run: |
           set -euo pipefail
-          version="$(tr -d '[:space:]' < .hugo-version)"
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error file=.hugo-version::expected X.Y.Z"
+          version="$(sed -nE 's/^hugo = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' mise.toml)"
+          if [ -z "$version" ]; then
+            echo "::error file=mise.toml::no hugo = \"X.Y.Z\" line"
             exit 1
           fi
           echo "hugo=${version}" >> "$GITHUB_OUTPUT"
+      - name: Check that every go.mod names the Go version in mise.toml
+        run: |
+          set -euo pipefail
+          go="$(sed -nE 's/^go = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' mise.toml)"
+          for file in go.mod exampleSite/go.mod testdata/minimal/go.mod; do
+            if [ -z "$go" ] || ! grep -Fxq "go ${go}" "$file"; then
+              echo "::error file=${file}::go directive is not the ${go:-missing} in mise.toml"
+              exit 1
+            fi
+          done
       # A site with a bare go.mod still builds, on whatever is newest. If an
       # update ever strips the pins from go.mod the builds below would pass
       # anyway, so check for them here.
