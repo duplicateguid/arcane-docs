@@ -586,6 +586,17 @@ a:hover {
     border: 0;
     background-color: transparent !important;
 }
+/* On a phone a diagram keeps its own size and scrolls sideways; shrunk to the
+   screen its text is too small to read. Mermaid writes the diagram's size as an
+   inline max-width, which brings this width down to it. */
+@media (max-width: 767.98px) {
+    .docs-content .main-content pre.mermaid {
+        overflow-x: auto;
+    }
+    .docs-content .main-content pre.mermaid > svg {
+        width: 99999px;
+    }
+}
 
 /* Syntax colours (Chroma classes; markup.highlight.noClasses is false) */
 .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf, .gp) {
