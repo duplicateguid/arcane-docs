@@ -119,7 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           sed -i -E "s/^go = \".*\"\$/go = \"${GO}\"/; s/^hugo = \".*\"\$/hugo = \"${HUGO}\"/" mise.toml
-          sed -i -E "s/^go [0-9]+\.[0-9]+\.[0-9]+\$/go ${GO}/" go.mod exampleSite/go.mod testdata/minimal/go.mod README.md
+          sed -i -E "s/^go [0-9]+\.[0-9]+\.[0-9]+\$/go ${GO}/" go.mod exampleSite/go.mod testdata/minimal/go.mod testdata/broken/go.mod README.md
           changes=()
           [ "$GO" = "$CURRENT_GO" ] || changes+=("go to ${GO}")
           [ "$HUGO" = "$CURRENT_HUGO" ] || changes+=("hugo to ${HUGO}")
