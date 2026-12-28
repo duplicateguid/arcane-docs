@@ -146,6 +146,20 @@ Dart Sass is raised by hand, to the version the shared docs workflow installs.
 A failed build means a file listed in [NOTICE](NOTICE) needs to follow a change
 in Lotus Docs or Hugo.
 
+## Releases
+
+Merging into `main` releases the theme. After both test sites build, the CI
+workflow tags the next version and creates its GitHub release:
+
+- a `feat:` commit or a breaking change (`!` or `BREAKING CHANGE:`) raises the
+  minor version, and any other commit the patch version;
+- a change to files that sites do not get, such as this README, the workflows or
+  the test sites, releases nothing.
+
+The major version is never raised this way, because from `v2` on every site would
+have to change its import path. A site gets the new version the next time it is
+built.
+
 ## Working on the theme
 
 ```bash
