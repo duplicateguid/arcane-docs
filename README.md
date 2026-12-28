@@ -28,12 +28,17 @@ title = 'Example Documentation'
 _merge = "deep"
 
 [module]
+# Hugo fetches modules without Go's public proxy unless told to use it.
+proxy = "https://proxy.golang.org,direct"
 [[module.imports]]
 path = "udit.ca/arcane-docs"
 
 [params.docs]
 title = "Example Docs"
 ```
+
+Keep the `proxy` line. Without it Hugo asks `udit.ca` for the module directly,
+and that server can answer Go's requests with `406 Not Acceptable`.
 
 Beside it, a `go.mod` that names no dependency:
 
