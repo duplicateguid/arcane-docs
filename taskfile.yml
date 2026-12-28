@@ -9,7 +9,7 @@ tasks:
         cmd: hugo --gc --minify --panicOnWarning --source {{.ITEM}}
 
   check-hugo:
-    desc: Fail unless the hugo on PATH is the version in .hugo-version
+    desc: Fail unless hugo on PATH is the version in .hugo-version and sass is recent enough
     silent: true
     cmds:
       - |
@@ -17,6 +17,13 @@ tasks:
         have="$(hugo version | sed -E 's/^hugo v([0-9.]+).*/\1/')"
         if [ "$want" != "$have" ]; then
           echo "hugo $have is on PATH, but .hugo-version says $want" >&2
+          exit 1
+        fi
+      - |
+        # Older versions reject the deprecation the theme silences.
+        have="$(sass --version | awk '{print $1}')"
+        if [ "$(printf '1.80.0\n%s\n' "$have" | sort -V | head -n 1)" != "1.80.0" ]; then
+          echo "Dart Sass $have is on PATH, but the build needs 1.80 or later" >&2
           exit 1
         fi
 

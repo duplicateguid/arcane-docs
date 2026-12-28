@@ -51,7 +51,8 @@ go 1.21
 Hugo reads the import from `hugo.toml`, fetches the newest release of the theme
 and, through the theme's own `go.mod`, the Lotus Docs version it was tested
 with. Building needs Go and the Hugo version in [.hugo-version](.hugo-version),
-or a later one.
+or a later one. It also needs [Dart Sass](https://gohugo.io/functions/css/sass/#dart-sass)
+1.80 or later on `PATH`; an older one builds the same pages but prints a warning.
 
 Add these to the site's `.gitignore`; Hugo rebuilds both on each build:
 

@@ -9,8 +9,13 @@ updates:
     # Wait a week after a release before proposing it.
     cooldown:
       default-days: 7
+    # Popper and Bootstrap itself are left out: the Bootstrap module's own go.mod
+    # says which versions it needs.
     allow:
-      - dependency-type: all
+      - dependency-name: github.com/colinwilson/lotusdocs
+        dependency-type: all
+      - dependency-name: github.com/gohugoio/hugo-mod-bootstrap-scss/v5
+        dependency-type: all
     groups:
       hugo-modules:
         patterns: ["*"]
