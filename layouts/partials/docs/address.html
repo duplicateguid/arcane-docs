@@ -1,0 +1,7 @@
+{{- /* The address a link or image path means on a page, from the root of the site
+and without its base path. */ -}}
+{{- $address := .path -}}
+{{- if not (hasPrefix $address "/") -}}
+  {{- $address = path.Join "/" (strings.TrimPrefix site.Home.RelPermalink .page.RelPermalink) $address -}}
+{{- end -}}
+{{- return $address -}}

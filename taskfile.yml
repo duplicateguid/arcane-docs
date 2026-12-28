@@ -8,6 +8,11 @@ tasks:
       - for: [exampleSite, testdata/minimal]
         cmd: mise exec -- hugo --gc --minify --panicOnWarning --source {{.ITEM}}
 
+  test:
+    desc: Check the pages the theme writes, and that broken links fail a build
+    cmds:
+      - mise exec -- bash tests/check.sh
+
   serve:
     desc: Serve the example site with live reload
     dir: exampleSite

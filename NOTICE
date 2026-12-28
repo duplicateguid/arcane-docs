@@ -4,16 +4,21 @@ This theme builds on Lotus Docs (https://github.com/colinwilson/lotusdocs),
 copyright (c) 2025 Colin Wilson, used under the MIT License. These files are
 modified copies of Lotus Docs files, or replace the file of the same name:
 
+  assets/docs/js/bootstrap.js
+  assets/docs/scss/custom/plugins/mermaid/_mermaid.scss
   layouts/_default/baseof.html
   layouts/docs/baseof.html
   layouts/partials/head.html
   layouts/partials/header.html
+  layouts/partials/docs/gitinfo.html
   layouts/partials/docs/head.html
   layouts/partials/docs/sidebar.html
   layouts/partials/docs/top-header.html
   layouts/partials/docs/footer/flexsearch.html
   layouts/docs/list.html
+  layouts/docs/single.html
   layouts/docs/_markup/render-image.html
+  layouts/docs/_markup/render-link.html
   layouts/index.html
 
 The MIT License (MIT)

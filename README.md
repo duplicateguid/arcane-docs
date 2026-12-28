@@ -15,6 +15,9 @@ this one module and gets both.
 - A timeline for decision records: set `layout = "adr-list"` on the section.
 - The `notice` shortcode, and the `cli` shortcode for real command output in colour.
 - Images under `static/`, which Lotus Docs drops.
+- A build that fails on a broken link, anchor or image; see
+  [Broken links](#broken-links).
+- Tables that scroll sideways when they are wider than the page.
 - Archetypes for a page and for a decision record.
 
 ## Using it in a site
@@ -84,12 +87,43 @@ feed is published.
 | `params.docs.title` | The name in the sidebar and, without a logo, in the top bar. |
 | `params.docs.logo` | Optional. An image under the site's `assets/`, such as `images/logos/logo.png`. |
 | `params.docs.repoURL`, `repoBranch`, `editPage` | The "edit this page" link. |
+| `params.docs.repoPath` | The site's folder in the repository, for that link. Only needed when the folder is neither the repository's root nor named `docs`. |
+| `params.docs.lastMod` | `true` shows "Last updated" on each page, from its `lastmod` or `date`. For the date of the last commit, also set Hugo's `enableGitInfo`. |
 | `params.social.github` | The GitHub link in the top bar, as `owner/repo`. |
 | `params.footer.copyright` | The footer line. |
 | `menu.primary` | Top bar links. |
 
 Every other Lotus Docs setting has a default in this module's [hugo.toml](hugo.toml).
 A site overrides one by setting it.
+
+Two settings go in a page's own front matter:
+
+| Setting | Purpose |
+|---|---|
+| `wide = true` | The page uses the whole width, for a large table or an embedded app. Add `toc = false` to use the space of the table of contents too. |
+| `check_anchors = false` | Links to an anchor on this page are not checked. For a page whose anchors are made by a script. |
+
+## Broken links
+
+A build fails on a Markdown link to a page, heading or file that does not exist,
+and on a missing image. It stops at the first one. To see all of them, build once
+with warnings:
+
+```bash
+HUGOxPARAMSxRENDER_HOOKSxLINKxERRORLEVEL=warning hugo
+```
+
+A link can be a content path (`writing.md`), the address the page is served at
+(`../writing/`), or a file under `static/`. Links to other sites, `ref` and
+`relref` shortcodes and links written as HTML are not checked by the theme.
+
+To build in spite of broken links, set this in `hugo.toml` to `"warning"` or
+`"ignore"`:
+
+```toml
+[params.render_hooks.link]
+errorLevel = "warning"
+```
 
 ## Changing the look in one site
 
@@ -167,7 +201,8 @@ task build
 ```
 
 builds the example site and the minimal site against this checkout and fails on
-a warning. It uses the tools in [mise.toml](mise.toml), so run `mise install`
+a warning. `task test` checks the pages the theme writes, and that broken links
+fail a build. Both use the tools in [mise.toml](mise.toml), so run `mise install`
 once first.
 
 ```bash

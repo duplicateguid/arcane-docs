@@ -1,0 +1,9 @@
+# Every link and image on this site leads nowhere. tests/check.sh checks that
+# the build fails, and that each of them is named.
+baseURL = '/'
+title = 'Broken'
+_merge = "deep"
+
+[module]
+[[module.imports]]
+path = "udit.ca/arcane-docs"
