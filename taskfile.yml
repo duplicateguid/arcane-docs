@@ -20,7 +20,7 @@ tasks:
           exit 1
         fi
       - |
-        # Older versions reject the deprecation the theme silences.
+        # Older versions warn about the deprecations the theme silences.
         have="$(sass --version | awk '{print $1}')"
         if [ "$(printf '1.80.0\n%s\n' "$have" | sort -V | head -n 1)" != "1.80.0" ]; then
           echo "Dart Sass $have is on PATH, but the build needs 1.80 or later" >&2
